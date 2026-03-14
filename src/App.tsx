@@ -12,7 +12,10 @@ import Community from "./pages/Community";
 import View from "./pages/View";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
+import Success from "./pages/Success";
+import Support from "./pages/Support";
 import Navbar from "./components/Navbar";
+import { Toaster } from "./components/ui/sonner";
 
 const App = () => {
   const { pathname } = useLocation();
@@ -30,7 +33,9 @@ const App = () => {
     pathname === "/signup";
 
   return (
-    <div>
+    <div className="relative min-h-screen">
+      <div className="grain-overlay" />
+      <Toaster />
       {!hideNavbar && <Navbar />}
 
       <Routes>
@@ -47,6 +52,8 @@ const App = () => {
           element={<PreviewPage />}
         />
         <Route path="/view/:projectId" element={<View />} />
+        <Route path="/payment-success" element={<Success />} />
+        <Route path="/support" element={<Support />} />
       </Routes>
     </div>
   );

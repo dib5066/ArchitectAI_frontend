@@ -1,38 +1,30 @@
 import { useState, useRef, useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import type { RootState } from "../redux/store";
-import { ChevronDown, LayoutDashboard, LogOut, LifeBuoy, CreditCard } from "lucide-react";
+import { ChevronDown, LayoutDashboard, LogOut, LifeBuoy, CreditCard, X, Menu, Sparkles } from "lucide-react";
 import { logout } from "../redux/authSlice";
-import { motion } from "motion/react";
-import { axiosInstance } from "../configs/axios";
+import { fetchCredits } from "../redux/profileSlice";
+import { motion, AnimatePresence } from "framer-motion";
+import type { AppDispatch } from "../redux/store";
 
 const Navbar = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [credits, setCredits] = useState(0);
+  const { credits } = useSelector((state: RootState) => state.profile);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const dispatch = useDispatch();
+  const dispatch = useDispatch<AppDispatch>();
+  const location = useLocation();
   const { isAuthenticated, user } = useSelector(
     (state: RootState) => state.auth,
   );
   const navigate = useNavigate();
 
-  const getCredits = async () => {
-    try {
-      const response = await axiosInstance.get("/user/credits");
-      console.log(response.data);
-      setCredits(response.data.credits);
-    } catch (error) {
-      console.log(error);
-    }
-  }
-
   useEffect(() => {
     if (user) {
-      getCredits();
+      dispatch(fetchCredits());
     }
-  }, [user]);
+  }, [user, dispatch]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -53,164 +45,749 @@ const Navbar = () => {
     navigate("/login");
   };
 
+  const navLinks = [
+    { name: "Home", path: "/" },
+    { name: "Projects", path: "/projects" },
+    { name: "Community", path: "/community" },
+    { name: "Pricing", path: "/pricing" }
+  ];
+
   return (
     <>
-      <nav className="z-50 flex items-center justify-between w-full py-4 px-4 md:px-16 lg:px-24 xl:px-32 backdrop-blur border-b text-white border-slate-800 relative">
-        <Link to="/">
-          <svg
-            width="157"
-            height="40"
-            viewBox="0 0 157 40"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M47.904 28.28C46.8773 28.28 45.9627 28.0653 45.16 27.636C44.3573 27.188 43.7227 26.5813 43.256 25.816C42.808 25.0507 42.584 24.1827 42.584 23.212V19.348C42.584 18.3773 42.8173 17.5093 43.284 16.744C43.7507 15.9787 44.3853 15.3813 45.188 14.952C45.9907 14.504 46.896 14.28 47.904 14.28C49.1173 14.28 50.2093 14.5973 51.18 15.232C52.1693 15.848 52.944 16.688 53.504 17.752C54.0827 18.7973 54.372 19.9827 54.372 21.308C54.372 22.6147 54.0827 23.8 53.504 24.864C52.944 25.9093 52.1693 26.74 51.18 27.356C50.2093 27.972 49.1173 28.28 47.904 28.28ZM40.708 33.6V14.56H43.788V18.172L43.256 21.448L43.788 24.696V33.6H40.708ZM47.4 25.368C48.1467 25.368 48.8 25.2 49.36 24.864C49.9387 24.5093 50.3867 24.024 50.704 23.408C51.04 22.792 51.208 22.0827 51.208 21.28C51.208 20.4773 51.04 19.768 50.704 19.152C50.3867 18.536 49.9387 18.06 49.36 17.724C48.8 17.3693 48.1467 17.192 47.4 17.192C46.6533 17.192 45.9907 17.3693 45.412 17.724C44.8333 18.06 44.3853 18.536 44.068 19.152C43.7507 19.768 43.592 20.4773 43.592 21.28C43.592 22.0827 43.7507 22.792 44.068 23.408C44.3853 24.024 44.8333 24.5093 45.412 24.864C45.9907 25.2 46.6533 25.368 47.4 25.368ZM56.9502 28V14.56H60.0302V28H56.9502ZM60.0302 20.524L58.9662 19.992C58.9662 18.2933 59.3395 16.9213 60.0862 15.876C60.8515 14.812 61.9995 14.28 63.5302 14.28C64.2022 14.28 64.8089 14.4013 65.3502 14.644C65.8915 14.8867 66.3955 15.2787 66.8622 15.82L64.8462 17.892C64.6035 17.6307 64.3329 17.444 64.0342 17.332C63.7355 17.22 63.3902 17.164 62.9982 17.164C62.1395 17.164 61.4302 17.4347 60.8702 17.976C60.3102 18.5173 60.0302 19.3667 60.0302 20.524ZM74.1864 28.28C72.8424 28.28 71.629 27.9813 70.5464 27.384C69.4824 26.768 68.633 25.928 67.9984 24.864C67.3824 23.8 67.0744 22.6053 67.0744 21.28C67.0744 19.9547 67.3824 18.7693 67.9984 17.724C68.6144 16.66 69.445 15.82 70.4904 15.204C71.5544 14.588 72.7304 14.28 74.0184 14.28C75.269 14.28 76.3704 14.5693 77.3224 15.148C78.293 15.7267 79.049 16.52 79.5904 17.528C80.1504 18.536 80.4304 19.684 80.4304 20.972C80.4304 21.196 80.4117 21.4293 80.3744 21.672C80.3557 21.896 80.3184 22.148 80.2624 22.428H69.2304V19.908H78.6664L77.5184 20.916C77.481 20.0947 77.3224 19.404 77.0424 18.844C76.7624 18.284 76.361 17.8547 75.8384 17.556C75.3344 17.2573 74.709 17.108 73.9624 17.108C73.1784 17.108 72.497 17.276 71.9184 17.612C71.3397 17.948 70.8917 18.424 70.5744 19.04C70.257 19.6373 70.0984 20.356 70.0984 21.196C70.0984 22.036 70.2664 22.7733 70.6024 23.408C70.9384 24.0427 71.4144 24.5373 72.0304 24.892C72.6464 25.228 73.3557 25.396 74.1584 25.396C74.849 25.396 75.4837 25.2747 76.0624 25.032C76.6597 24.7893 77.1637 24.4347 77.5744 23.968L79.5344 25.956C78.881 26.7213 78.0877 27.3 77.1544 27.692C76.221 28.084 75.2317 28.28 74.1864 28.28ZM90.0954 28.28C89.0687 28.28 88.1541 28.0653 87.3514 27.636C86.5487 27.188 85.9141 26.5813 85.4474 25.816C84.9994 25.0507 84.7754 24.1827 84.7754 23.212V19.348C84.7754 18.3773 85.0087 17.5093 85.4754 16.744C85.9421 15.9787 86.5767 15.3813 87.3794 14.952C88.1821 14.504 89.0874 14.28 90.0954 14.28C91.3087 14.28 92.4007 14.5973 93.3714 15.232C94.3607 15.848 95.1354 16.688 95.6954 17.752C96.2741 18.7973 96.5634 19.9827 96.5634 21.308C96.5634 22.6147 96.2741 23.8 95.6954 24.864C95.1354 25.9093 94.3607 26.74 93.3714 27.356C92.4007 27.972 91.3087 28.28 90.0954 28.28ZM82.8994 28V7.84H85.9794V17.864L85.4474 21.112L85.9794 24.388V28H82.8994ZM89.5914 25.368C90.3381 25.368 90.9914 25.2 91.5514 24.864C92.1301 24.5093 92.5781 24.024 92.8954 23.408C93.2314 22.792 93.3994 22.0827 93.3994 21.28C93.3994 20.4773 93.2314 19.768 92.8954 19.152C92.5781 18.536 92.1301 18.06 91.5514 17.724C90.9914 17.3693 90.3381 17.192 89.5914 17.192C88.8447 17.192 88.1821 17.3693 87.6034 17.724C87.0247 18.06 86.5767 18.536 86.2594 19.152C85.9421 19.768 85.7834 20.4773 85.7834 21.28C85.7834 22.0827 85.9421 22.792 86.2594 23.408C86.5767 24.024 87.0247 24.5093 87.6034 24.864C88.1821 25.2 88.8447 25.368 89.5914 25.368ZM104.658 28.28C103.519 28.28 102.502 28.028 101.606 27.524C100.728 27.02 100.038 26.3293 99.5336 25.452C99.0483 24.556 98.8056 23.5293 98.8056 22.372V14.56H101.886V22.232C101.886 22.8853 101.988 23.4453 102.194 23.912C102.418 24.36 102.735 24.7053 103.146 24.948C103.575 25.1907 104.079 25.312 104.658 25.312C105.554 25.312 106.235 25.0507 106.702 24.528C107.187 23.9867 107.43 23.2213 107.43 22.232V14.56H110.51V22.372C110.51 23.548 110.258 24.584 109.754 25.48C109.268 26.3573 108.587 27.048 107.71 27.552C106.832 28.0373 105.815 28.28 104.658 28.28ZM113.634 28V14.56H116.714V28H113.634ZM115.174 12.096C114.652 12.096 114.213 11.9187 113.858 11.564C113.522 11.2093 113.354 10.7707 113.354 10.248C113.354 9.72533 113.522 9.28667 113.858 8.932C114.213 8.57733 114.652 8.4 115.174 8.4C115.716 8.4 116.154 8.57733 116.49 8.932C116.826 9.28667 116.994 9.72533 116.994 10.248C116.994 10.7707 116.826 11.2093 116.49 11.564C116.154 11.9187 115.716 12.096 115.174 12.096ZM120.169 28V7.84H123.249V28H120.169ZM128.721 28V8.96H131.801V28H128.721ZM125.501 17.36V14.56H135.021V17.36H125.501ZM142.775 28.28C141.636 28.28 140.619 28.028 139.723 27.524C138.845 27.02 138.155 26.3293 137.651 25.452C137.165 24.556 136.923 23.5293 136.923 22.372V14.56H140.003V22.232C140.003 22.8853 140.105 23.4453 140.311 23.912C140.535 24.36 140.852 24.7053 141.263 24.948C141.692 25.1907 142.196 25.312 142.775 25.312C143.671 25.312 144.352 25.0507 144.819 24.528C145.304 23.9867 145.547 23.2213 145.547 22.232V14.56H148.627V22.372C148.627 23.548 148.375 24.584 147.871 25.48C147.385 26.3573 146.704 27.048 145.827 27.552C144.949 28.0373 143.932 28.28 142.775 28.28ZM151.752 28V14.56H154.832V28H151.752ZM153.292 12.096C152.769 12.096 152.33 11.9187 151.976 11.564C151.64 11.2093 151.472 10.7707 151.472 10.248C151.472 9.72533 151.64 9.28667 151.976 8.932C152.33 8.57733 152.769 8.4 153.292 8.4C153.833 8.4 154.272 8.57733 154.608 8.932C154.944 9.28667 155.112 9.72533 155.112 10.248C155.112 10.7707 154.944 11.2093 154.608 11.564C154.272 11.9187 153.833 12.096 153.292 12.096Z"
-              fill="#fff"
-            />
-            <path
-              d="M8.75 11.2991L15.5 15.1839L22.25 11.2991M8.75 34.5783V26.8236L2 22.9387M29 22.9387L22.25 26.8236V34.5783M2.405 15.4081L15.5 22.9536L28.595 15.4081M15.5 38V22.9387M29 28.9154V16.962C28.9995 16.4379 28.8606 15.9233 28.5973 15.4696C28.334 15.0159 27.9556 14.6391 27.5 14.3771L17 8.40036C16.5439 8.13808 16.0266 8 15.5 8C14.9734 8 14.4561 8.13808 14 8.40036L3.5 14.3771C3.04439 14.6391 2.66597 15.0159 2.40269 15.4696C2.13941 15.9233 2.00054 16.4379 2 16.962V28.9154C2.00054 29.4395 2.13941 29.9541 2.40269 30.4078C2.66597 30.8615 3.04439 31.2383 3.5 31.5003L14 37.477C14.4561 37.7393 14.9734 37.8774 15.5 37.8774C16.0266 37.8774 16.5439 37.7393 17 37.477L27.5 31.5003C27.9556 31.2383 28.334 30.8615 28.5973 30.4078C28.8606 29.9541 28.9995 29.4395 29 28.9154Z"
-              stroke="#fff"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </Link>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@700;800&display=swap');
 
-        <div className="hidden md:flex items-center gap-8 transition duration-500">
-          <Link to="/" className="hover:text-slate-300 transition">
-            Home
-          </Link>
-          <Link to="/projects" className="hover:text-slate-300 transition">
-            My Projects
-          </Link>
-          <Link to="/community" className="hover:text-slate-300 transition">
-            Community
-          </Link>
-          <Link to="/pricing" className="hover:text-slate-300 transition">
-            Pricing
-          </Link>
-        </div>
+        /* ── Navbar Shell ── */
+        .nav-shell {
+          position: fixed;
+          top: 0; left: 0; right: 0;
+          z-index: 100;
+          padding: 20px 16px;
+          pointer-events: none;
+        }
+        @media (min-width: 768px) {
+          .nav-shell { padding: 20px 48px; }
+        }
 
-        <div className="flex items-center gap-3">
-          {isAuthenticated ? (
-            <>
-              <button className="px-4 text-md py-2 max-sm:text-sm bg-indigo-600 flex gap-1 justify-center items-center active:scale-95 hover:bg-indigo-700 transition rounded-full">
-                <CreditCard size={20} />
-                <span>{credits}</span>
-              </button>
-              <div className="relative" ref={dropdownRef}>
+        .nav-bar {
+          max-width: 1200px;
+          margin: 0 auto;
+          height: 68px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 0 24px;
+          pointer-events: auto;
+          background: rgba(8, 10, 15, 0.88);
+          border: 1px solid rgba(245, 196, 55, 0.14);
+          border-radius: 4px;
+          backdrop-filter: blur(24px);
+          box-shadow:
+            0 0 0 1px rgba(245,196,55,0.04),
+            0 20px 60px rgba(0,0,0,0.7),
+            inset 0 1px 0 rgba(245,196,55,0.06);
+          transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        .nav-bar:hover {
+          border-color: rgba(245, 196, 55, 0.24);
+          box-shadow:
+            0 0 0 1px rgba(245,196,55,0.08),
+            0 24px 72px rgba(0,0,0,0.8),
+            inset 0 1px 0 rgba(245,196,55,0.1);
+        }
+
+        /* ── Logo ── */
+        .nav-logo {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          text-decoration: none;
+        }
+        .nav-logo__icon {
+          width: 38px; height: 38px;
+          border: 1px solid rgba(245,196,55,0.3);
+          background: rgba(245,196,55,0.06);
+          border-radius: 2px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #f5c437;
+          transition: all 0.3s ease;
+          position: relative;
+        }
+        .nav-logo__icon::before {
+          content: '';
+          position: absolute;
+          inset: 3px;
+          border: 1px solid rgba(245,196,55,0.15);
+          border-radius: 1px;
+        }
+        .nav-logo:hover .nav-logo__icon {
+          background: rgba(245,196,55,0.12);
+          border-color: rgba(245,196,55,0.5);
+          box-shadow: 0 0 20px rgba(245,196,55,0.2);
+        }
+        .nav-logo__text {
+          display: flex;
+          flex-direction: column;
+          gap: 1px;
+        }
+        .nav-logo__name {
+          font-family: 'Syne', sans-serif;
+          font-weight: 800;
+          font-size: 17px;
+          letter-spacing: -0.02em;
+          color: #e8e6e0;
+          line-height: 1;
+        }
+        .nav-logo__name span {
+          color: #f5c437;
+        }
+        .nav-logo__sub {
+          font-family: 'Space Mono', monospace;
+          font-size: 8px;
+          letter-spacing: 0.25em;
+          color: rgba(245,196,55,0.35);
+          text-transform: uppercase;
+          transition: color 0.3s ease;
+        }
+        .nav-logo:hover .nav-logo__sub {
+          color: rgba(245,196,55,0.6);
+        }
+
+        /* ── Desktop Nav Links ── */
+        .nav-links {
+          display: none;
+          align-items: center;
+          gap: 2px;
+        }
+        @media (min-width: 768px) {
+          .nav-links { display: flex; }
+        }
+
+        .nav-link {
+          position: relative;
+          padding: 8px 14px;
+          font-family: 'Space Mono', monospace;
+          font-size: 10px;
+          letter-spacing: 0.15em;
+          text-transform: uppercase;
+          text-decoration: none;
+          border-radius: 2px;
+          transition: color 0.2s ease;
+          color: rgba(232,230,224,0.35);
+        }
+        .nav-link:hover {
+          color: rgba(232,230,224,0.8);
+        }
+        .nav-link--active {
+          color: #f5c437 !important;
+        }
+        .nav-link__pill {
+          position: absolute;
+          inset: 0;
+          border: 1px solid rgba(245,196,55,0.2);
+          background: rgba(245,196,55,0.04);
+          border-radius: 2px;
+          z-index: -1;
+        }
+
+        /* ── Right Side Actions ── */
+        .nav-actions {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+
+        /* ── Credits Badge ── */
+        .nav-credits {
+          display: none;
+          align-items: center;
+          gap: 8px;
+          padding: 7px 14px;
+          border: 1px solid rgba(245,196,55,0.15);
+          background: rgba(245,196,55,0.04);
+          border-radius: 2px;
+          font-family: 'Space Mono', monospace;
+          font-size: 9px;
+          letter-spacing: 0.15em;
+          color: rgba(245,196,55,0.7);
+        }
+        @media (min-width: 1024px) {
+          .nav-credits { display: flex; }
+        }
+
+        /* ── Profile Button ── */
+        .nav-profile-btn {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          padding: 6px 12px 6px 6px;
+          border: 1px solid rgba(245,196,55,0.12);
+          background: rgba(245,196,55,0.03);
+          border-radius: 2px;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+        .nav-profile-btn:hover {
+          border-color: rgba(245,196,55,0.28);
+          background: rgba(245,196,55,0.06);
+        }
+        .nav-profile-avatar {
+          width: 32px; height: 32px;
+          border: 1px solid rgba(245,196,55,0.3);
+          background: rgba(245,196,55,0.1);
+          border-radius: 2px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-family: 'Syne', sans-serif;
+          font-weight: 800;
+          font-size: 13px;
+          color: #f5c437;
+        }
+        .nav-profile-name {
+          display: none;
+          flex-direction: column;
+          gap: 2px;
+        }
+        @media (min-width: 640px) {
+          .nav-profile-name { display: flex; }
+        }
+        .nav-profile-name p {
+          font-family: 'Space Mono', monospace;
+          font-size: 10px;
+          letter-spacing: 0.1em;
+          color: #e8e6e0;
+          text-transform: capitalize;
+          margin: 0;
+        }
+
+        /* ── Dropdown ── */
+        .nav-dropdown {
+          position: absolute;
+          right: 0;
+          top: calc(100% + 10px);
+          width: 260px;
+          background: rgba(8,10,15,0.97);
+          border: 1px solid rgba(245,196,55,0.18);
+          border-radius: 4px;
+          box-shadow: 0 24px 64px rgba(0,0,0,0.8), 0 0 0 1px rgba(245,196,55,0.05);
+          z-index: 110;
+          overflow: hidden;
+          backdrop-filter: blur(24px);
+        }
+        .nav-dropdown__header {
+          padding: 14px 18px;
+          border-bottom: 1px solid rgba(245,196,55,0.08);
+          background: rgba(245,196,55,0.02);
+        }
+        .nav-dropdown__eyebrow {
+          font-family: 'Space Mono', monospace;
+          font-size: 8px;
+          letter-spacing: 0.2em;
+          color: rgba(245,196,55,0.4);
+          text-transform: uppercase;
+          margin-bottom: 4px;
+        }
+        .nav-dropdown__email {
+          font-family: 'Space Mono', monospace;
+          font-size: 11px;
+          color: #e8e6e0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .nav-dropdown__items {
+          padding: 8px;
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+        }
+        .nav-dropdown__item {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 10px 12px;
+          border-radius: 2px;
+          text-decoration: none;
+          font-family: 'Space Mono', monospace;
+          font-size: 10px;
+          letter-spacing: 0.12em;
+          text-transform: uppercase;
+          color: rgba(232,230,224,0.4);
+          transition: all 0.2s ease;
+          cursor: pointer;
+          background: none;
+          border: none;
+          width: 100%;
+          text-align: left;
+        }
+        .nav-dropdown__item:hover {
+          color: rgba(245,196,55,0.9);
+          background: rgba(245,196,55,0.05);
+        }
+        .nav-dropdown__item-icon {
+          width: 28px; height: 28px;
+          border: 1px solid rgba(245,196,55,0.1);
+          background: rgba(245,196,55,0.03);
+          border-radius: 2px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          transition: all 0.2s ease;
+        }
+        .nav-dropdown__item:hover .nav-dropdown__item-icon {
+          border-color: rgba(245,196,55,0.3);
+          background: rgba(245,196,55,0.08);
+        }
+        .nav-dropdown__divider {
+          height: 1px;
+          background: rgba(245,196,55,0.07);
+          margin: 4px 8px;
+        }
+        .nav-dropdown__logout {
+          color: rgba(239,68,68,0.5) !important;
+        }
+        .nav-dropdown__logout:hover {
+          color: rgba(239,68,68,0.9) !important;
+          background: rgba(239,68,68,0.06) !important;
+        }
+        .nav-dropdown__logout .nav-dropdown__item-icon {
+          border-color: rgba(239,68,68,0.1);
+        }
+        .nav-dropdown__logout:hover .nav-dropdown__item-icon {
+          border-color: rgba(239,68,68,0.25);
+          background: rgba(239,68,68,0.08);
+        }
+
+        /* ── Auth Buttons ── */
+        .nav-signin {
+          display: none;
+          font-family: 'Space Mono', monospace;
+          font-size: 10px;
+          letter-spacing: 0.15em;
+          text-transform: uppercase;
+          color: rgba(232,230,224,0.35);
+          background: none;
+          border: none;
+          cursor: pointer;
+          padding: 8px 12px;
+          transition: color 0.2s ease;
+        }
+        @media (min-width: 640px) {
+          .nav-signin { display: block; }
+        }
+        .nav-signin:hover { color: rgba(232,230,224,0.8); }
+
+        .nav-getstarted {
+          font-family: 'Space Mono', monospace;
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 0.15em;
+          text-transform: uppercase;
+          background: #f5c437;
+          color: #080a0f;
+          border: none;
+          padding: 10px 20px;
+          border-radius: 2px;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          box-shadow: 0 0 20px rgba(245,196,55,0.2);
+        }
+        .nav-getstarted:hover {
+          background: #fcd94e;
+          box-shadow: 0 0 30px rgba(245,196,55,0.4);
+        }
+        .nav-getstarted:active { transform: scale(0.97); }
+
+        /* ── Mobile Menu Toggle ── */
+        .nav-mobile-toggle {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          width: 38px; height: 38px;
+          border: 1px solid rgba(245,196,55,0.15);
+          background: rgba(245,196,55,0.04);
+          border-radius: 2px;
+          color: rgba(245,196,55,0.6);
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+        @media (min-width: 768px) {
+          .nav-mobile-toggle { display: none; }
+        }
+        .nav-mobile-toggle:hover {
+          border-color: rgba(245,196,55,0.3);
+          color: #f5c437;
+          background: rgba(245,196,55,0.08);
+        }
+        .nav-mobile-toggle:active { transform: scale(0.92); }
+
+        /* ── Mobile Sidebar ── */
+        .mobile-overlay {
+          position: fixed;
+          inset: 0;
+          background: rgba(0,0,0,0.85);
+          backdrop-filter: blur(8px);
+          z-index: 120;
+        }
+        .mobile-drawer {
+          position: fixed;
+          top: 0; right: 0; bottom: 0;
+          width: 100%;
+          max-width: 300px;
+          background: #080a0f;
+          border-left: 1px solid rgba(245,196,55,0.15);
+          z-index: 130;
+          display: flex;
+          flex-direction: column;
+          padding: 28px 20px;
+          box-shadow: -20px 0 60px rgba(0,0,0,0.7);
+        }
+        .mobile-drawer__top {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 36px;
+          padding-bottom: 20px;
+          border-bottom: 1px solid rgba(245,196,55,0.08);
+        }
+        .mobile-drawer__title {
+          font-family: 'Space Mono', monospace;
+          font-size: 10px;
+          letter-spacing: 0.3em;
+          text-transform: uppercase;
+          color: rgba(245,196,55,0.5);
+        }
+        .mobile-close-btn {
+          width: 34px; height: 34px;
+          display: flex; align-items: center; justify-content: center;
+          border: 1px solid rgba(245,196,55,0.15);
+          background: rgba(245,196,55,0.04);
+          border-radius: 2px;
+          color: rgba(245,196,55,0.5);
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+        .mobile-close-btn:hover {
+          border-color: rgba(245,196,55,0.35);
+          color: #f5c437;
+          background: rgba(245,196,55,0.08);
+        }
+        .mobile-nav-links {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+          flex: 1;
+          overflow-y: auto;
+        }
+        .mobile-nav-link {
+          display: flex;
+          align-items: center;
+          padding: 14px 16px;
+          border-radius: 2px;
+          font-family: 'Space Mono', monospace;
+          font-size: 11px;
+          letter-spacing: 0.18em;
+          text-transform: uppercase;
+          text-decoration: none;
+          color: rgba(232,230,224,0.35);
+          border: 1px solid transparent;
+          transition: all 0.2s ease;
+        }
+        .mobile-nav-link:hover, .mobile-nav-link--active {
+          color: #f5c437;
+          border-color: rgba(245,196,55,0.15);
+          background: rgba(245,196,55,0.04);
+        }
+        .mobile-drawer__footer {
+          margin-top: auto;
+          padding-top: 20px;
+          border-top: 1px solid rgba(245,196,55,0.08);
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+        .mobile-signin-btn {
+          width: 100%;
+          padding: 14px;
+          text-align: center;
+          font-family: 'Space Mono', monospace;
+          font-size: 10px;
+          letter-spacing: 0.15em;
+          text-transform: uppercase;
+          color: rgba(232,230,224,0.3);
+          background: none;
+          border: none;
+          cursor: pointer;
+          transition: color 0.2s ease;
+        }
+        .mobile-signin-btn:hover { color: rgba(232,230,224,0.7); }
+        .mobile-join-btn {
+          width: 100%;
+          padding: 14px;
+          font-family: 'Space Mono', monospace;
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 0.15em;
+          text-transform: uppercase;
+          background: #f5c437;
+          color: #080a0f;
+          border: none;
+          border-radius: 2px;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          box-shadow: 0 0 20px rgba(245,196,55,0.2);
+        }
+        .mobile-join-btn:hover { background: #fcd94e; box-shadow: 0 0 30px rgba(245,196,55,0.35); }
+        .mobile-join-btn:active { transform: scale(0.97); }
+        .mobile-logout-btn {
+          width: 100%;
+          padding: 14px;
+          font-family: 'Space Mono', monospace;
+          font-size: 10px;
+          letter-spacing: 0.15em;
+          text-transform: uppercase;
+          background: rgba(239,68,68,0.06);
+          border: 1px solid rgba(239,68,68,0.15);
+          color: rgba(239,68,68,0.6);
+          border-radius: 2px;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+        .mobile-logout-btn:hover {
+          background: rgba(239,68,68,0.1);
+          border-color: rgba(239,68,68,0.3);
+          color: rgba(239,68,68,0.9);
+        }
+        .mobile-logout-btn:active { transform: scale(0.97); }
+      `}</style>
+
+      <div className="nav-shell">
+        <nav className="nav-bar">
+
+          {/* Logo */}
+          <Link to="/" className="nav-logo">
+            <div className="nav-logo__icon">
+              <Sparkles size={18} />
+            </div>
+            <div className="nav-logo__text">
+              <span className="nav-logo__name">
+                Architect<span>AI</span>
+              </span>
+              <span className="nav-logo__sub">Web Engines</span>
+            </div>
+          </Link>
+
+          {/* Desktop Links */}
+          <div className="nav-links">
+            {navLinks.map((link) => (
+              <Link
+                key={link.name}
+                to={link.path}
+                className={`nav-link ${location.pathname === link.path ? "nav-link--active" : ""}`}
+              >
+                {link.name}
+                {location.pathname === link.path && (
+                  <motion.div layoutId="nav-pill" className="nav-link__pill" />
+                )}
+              </Link>
+            ))}
+          </div>
+
+          {/* Right Actions */}
+          <div className="nav-actions">
+            {isAuthenticated ? (
+              <>
+                {/* Credits */}
+                <div className="nav-credits">
+                  <CreditCard size={12} />
+                  <span>{credits} CREDITS</span>
+                </div>
+
+                {/* Profile Dropdown */}
+                <div style={{ position: "relative" }} ref={dropdownRef}>
+                  <button
+                    onClick={() => setProfileOpen(!profileOpen)}
+                    className="nav-profile-btn"
+                  >
+                    <div className="nav-profile-avatar">
+                      {user?.name?.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="nav-profile-name">
+                      <p>{user?.name?.split(" ")[0]}</p>
+                    </div>
+                    <ChevronDown
+                      size={12}
+                      style={{
+                        color: profileOpen ? "#f5c437" : "rgba(245,196,55,0.3)",
+                        transform: profileOpen ? "rotate(180deg)" : "rotate(0deg)",
+                        transition: "all 0.3s ease"
+                      }}
+                    />
+                  </button>
+
+                  <AnimatePresence>
+                    {profileOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 10, scale: 0.97 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 10, scale: 0.97 }}
+                        transition={{ duration: 0.15, ease: "easeOut" }}
+                        className="nav-dropdown"
+                      >
+                        <div className="nav-dropdown__header">
+                          <p className="nav-dropdown__eyebrow">Architecture ID</p>
+                          <p className="nav-dropdown__email">{user?.email}</p>
+                        </div>
+
+                        <div className="nav-dropdown__items">
+                          <Link
+                            to="/projects"
+                            onClick={() => setProfileOpen(false)}
+                            className="nav-dropdown__item"
+                          >
+                            <div className="nav-dropdown__item-icon">
+                              <LayoutDashboard size={14} />
+                            </div>
+                            Dashboard
+                          </Link>
+
+                          <Link
+                            to="/support"
+                            onClick={() => setProfileOpen(false)}
+                            className="nav-dropdown__item"
+                          >
+                            <div className="nav-dropdown__item-icon">
+                              <LifeBuoy size={14} />
+                            </div>
+                            Support
+                          </Link>
+
+                          <div className="nav-dropdown__divider" />
+
+                          <button
+                            onClick={handleLogout}
+                            className="nav-dropdown__item nav-dropdown__logout"
+                          >
+                            <div className="nav-dropdown__item-icon">
+                              <LogOut size={14} />
+                            </div>
+                            Secure Logout
+                          </button>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </>
+            ) : (
+              <>
                 <button
-                  onClick={() => setProfileOpen(!profileOpen)}
-                  className="px-4 text-md py-2 max-sm:text-sm bg-indigo-600 flex gap-1 justify-center items-center active:scale-95 hover:bg-indigo-700 transition rounded-full"
+                  onClick={() => navigate("/login")}
+                  className="nav-signin"
                 >
-                  <span className="text-md">{user?.name}</span>
-                  <ChevronDown
-                    size={20}
-                    className={`transition-transform duration-300 ${profileOpen ? "rotate-180" : ""}`}
-                  />
+                  Sign in
                 </button>
+                <button
+                  onClick={() => navigate("/signup")}
+                  className="nav-getstarted"
+                >
+                  Get Started
+                </button>
+              </>
+            )}
 
-                {profileOpen && (
-                  <motion.div className="absolute right-0 mt-2 w-48 bg-[#0B0F1A] border border-slate-800 rounded-xl shadow-2xl overflow-hidden py-1 z-[60] backdrop-blur-xl">
-                    <Link
-                      to="/projects"
-                      onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-3 px-4 py-3 text-sm text-gray-300 hover:bg-indigo-600/20 hover:text-white transition"
-                    >
-                      <LayoutDashboard size={18} />
-                      Dashboard
-                    </Link>
-                    <Link
-                      to="/support"
-                      onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-3 px-4 py-3 text-sm text-gray-300 hover:bg-indigo-600/20 hover:text-white transition"
-                    >
-                      <LifeBuoy size={18} />
-                      Support
-                    </Link>
-                    <div className="h-px bg-slate-800 my-1"></div>
+            {/* Mobile Toggle */}
+            <button
+              className="nav-mobile-toggle"
+              onClick={() => setMenuOpen(true)}
+            >
+              <Menu size={20} />
+            </button>
+          </div>
+        </nav>
+      </div>
+
+      {/* Mobile Drawer */}
+      <AnimatePresence>
+        {menuOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setMenuOpen(false)}
+              className="mobile-overlay"
+            />
+            <motion.div
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "spring", damping: 30, stiffness: 300 }}
+              className="mobile-drawer"
+            >
+              <div className="mobile-drawer__top">
+                <span className="mobile-drawer__title">Navigation</span>
+                <button
+                  onClick={() => setMenuOpen(false)}
+                  className="mobile-close-btn"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="mobile-nav-links">
+                {navLinks.map((link) => (
+                  <Link
+                    key={link.name}
+                    to={link.path}
+                    onClick={() => setMenuOpen(false)}
+                    className={`mobile-nav-link ${location.pathname === link.path ? "mobile-nav-link--active" : ""}`}
+                  >
+                    {link.name}
+                  </Link>
+                ))}
+                <Link
+                  to="/support"
+                  onClick={() => setMenuOpen(false)}
+                  className="mobile-nav-link"
+                >
+                  Support
+                </Link>
+              </div>
+
+              <div className="mobile-drawer__footer">
+                {!isAuthenticated ? (
+                  <>
                     <button
-                      onClick={handleLogout}
-                      className="w-full flex items-center gap-3 px-4 py-3 text-sm text-red-400 hover:bg-red-500/10 transition"
+                      onClick={() => { setMenuOpen(false); navigate("/login"); }}
+                      className="mobile-signin-btn"
                     >
-                      <LogOut size={18} />
-                      Logout
+                      Already an architect? Sign in
                     </button>
-                  </motion.div>
+                    <button
+                      onClick={() => { setMenuOpen(false); navigate("/signup"); }}
+                      className="mobile-join-btn"
+                    >
+                      Join the Syndicate
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    onClick={handleLogout}
+                    className="mobile-logout-btn"
+                  >
+                    Secure Logout
+                  </button>
                 )}
               </div>
-            </>
-          ) : (
-            <button
-              className="px-6 py-1.5 max-sm:text-sm bg-indigo-600 active:scale-95 hover:bg-indigo-700 transition rounded"
-              onClick={() => navigate("/login")}
-            >
-              Get started
-            </button>
-          )}
-          <button
-            id="open-menu"
-            className="md:hidden active:scale-90 transition"
-            onClick={() => setMenuOpen(true)}
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="26"
-              height="26"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M4 5h16" />
-              <path d="M4 12h16" />
-              <path d="M4 19h16" />
-            </svg>
-          </button>
-        </div>
-      </nav>
-
-      {/* Mobile Menu */}
-      {menuOpen && (
-        <div className="fixed inset-0 bg-black/60 text-white backdrop-blur flex flex-col items-center justify-center text-lg gap-8 md:hidden transition-transform duration-300 z-[100]">
-          <Link to="/" onClick={() => setMenuOpen(false)}>
-            Home
-          </Link>
-          <Link to="/projects" onClick={() => setMenuOpen(false)}>
-            My Projects
-          </Link>
-          <Link to="/community" onClick={() => setMenuOpen(false)}>
-            Community
-          </Link>
-          <Link to="/pricing" onClick={() => setMenuOpen(false)}>
-            Pricing
-          </Link>
-
-          <button
-            className="active:ring-3 active:ring-white aspect-square size-10 p-1 items-center justify-center bg-slate-100 hover:bg-slate-200 transition text-black rounded-md flex"
-            onClick={() => setMenuOpen(false)}
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M18 6 6 18" />
-              <path d="m6 6 12 12" />
-            </svg>
-          </button>
-        </div>
-      )}
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </>
   );
 };

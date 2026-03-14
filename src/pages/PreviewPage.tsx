@@ -1,31 +1,47 @@
-import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-import { dummyProjects } from "../assets/assets";
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import { Loader2Icon } from "lucide-react";
 import ProjectPreview from "../components/ProjectPreview";
-import type { Project } from "../types";
+import type { Project, Version } from "../types";
+import { axiosInstance } from "@/configs/axios";
+import { toast } from "sonner";
+import { useSelector } from "react-redux";
+import type { RootState } from "@/redux/store";
 
 const PreviewPage = () => {
   const { projectId, versionId } = useParams();
   const [code, setCode] = useState("");
+  const { isAuthenticated } = useSelector((state: RootState) => state.auth)
   const [loading, setLoading] = useState(true);
+  const navigate = useNavigate()
 
   const fetchCode = async () => {
-    setTimeout(() => {
-      const code = dummyProjects.find(
-        (project) => project.id === projectId,
-      )?.current_code;
-
-      if (code) {
-        setCode(code);
-        setLoading(false);
+    if (!projectId) return;
+    try {
+      const response = await axiosInstance.get(`/website-project/preview/${projectId}`);
+      setCode(response.data.project.current_code);
+      if (versionId) {
+        response.data.project.versions.forEach((version: Version) => {
+          if (version.id === versionId) {
+            setCode(version.code)
+          }
+        });
       }
-    }, 2000);
+      setLoading(false);
+    } catch (error: any) {
+      console.log(error.message)
+      toast.error(error?.response?.data?.message || error?.message)
+    }
   };
 
   useEffect(() => {
-    fetchCode();
-  }, []);
+    if (!isAuthenticated) {
+      navigate("/");
+      toast.error("You are not authenticated, please login");
+    } else if (isAuthenticated) {
+      fetchCode();
+    }
+  }, [isAuthenticated]);
 
   if (loading) {
     return (

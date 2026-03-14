@@ -1,10 +1,10 @@
 export interface User {
   id: string;
   email: string;
-  fullName?: string;
-  imageUrl?: string;
-  name?: string;
-  image?: string;
+  name: string;
+  credits?: number;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface Message {
@@ -25,11 +25,11 @@ export interface Project {
   name: string;
   initial_prompt: string;
   current_code: string;
-  createdAt: string;
-  updatedAt: string;
+  created_at: string;
+  updated_at: string;
   userId: string;
   user?: User;
-  isPublished?: boolean;
+  is_published: boolean;
   versionId?: string;
   conversation: Message[];
   versions: Version[];

@@ -8,6 +8,8 @@ import {
   UserIcon,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { axiosInstance } from "@/configs/axios";
+import { toast } from "sonner";
 
 interface SidebarProps {
   isMenuOpen: boolean;
@@ -27,19 +29,60 @@ const Sidebar = ({
   const messageRef = useRef<HTMLDivElement>(null);
   const [input, setInput] = useState("");
 
-  const handleRollBack = async (versionId: string) => {};
-  const handleRivisions = async (e: React.FormEvent) => {
+  const fetchProject = async () => {
+    try {
+      const response = await axiosInstance.get(`/website-project/${project.id}`);
+      setProject(response.data.project);
+      setIsGenerating(response.data.project.current_code ? false : true);
+    } catch (error) {
+      toast.error("Failed to fetch project data");
+      console.error("Error fetching project data:", error);
+    }
+  };
+
+  const handleRollBack = async (versionId: string) => {
+    try {
+      const confirm = window.confirm("Are you sure you want to roll back to this version?")
+      if (!confirm) return;
+      setIsGenerating(true)
+      const res = await axiosInstance.put(`/website-project/rollback/${project.id}/${versionId}`);
+      fetchProject()
+      toast.success(res.data.message)
+      setIsGenerating(false)
+    } catch (error) {
+      toast.error("Failed to roll back to this version")
+      setIsGenerating(false)
+    }
+  };
+
+  const handleRevisions = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsGenerating(true);
-    setTimeout(() => {
+    if (!input.trim()) return;
+    let interval: any;
+    try {
+      setIsGenerating(true);
+      interval = setInterval(() => {
+        fetchProject();
+      }, 5000);
+      const res = await axiosInstance.post(`/website-project/revision/${project.id}`, {
+        revision_prompt: input,
+      });
+      setInput("");
+      await fetchProject();
+      toast.success(res.data.message);
+      clearInterval(interval);
       setIsGenerating(false);
-    }, 3000);
+    } catch (error) {
+      toast.error("Failed to update website");
+      clearInterval(interval);
+      setIsGenerating(false);
+    }
   };
   useEffect(() => {
     if (messageRef.current) {
       messageRef.current.scrollIntoView({ behavior: "smooth" });
     }
-  }, [project.conversation.length, isGenerating]);
+  }, [project?.conversation?.length, isGenerating]);
 
   return (
     <div
@@ -61,7 +104,7 @@ const Sidebar = ({
                 const isUser = msg.role === "user";
                 return (
                   <div
-                    key={msg.id}
+                    key={`msg-${msg.id}`}
                     className={`flex items-center gap-3 ${isUser ? "justify-end" : "justify-start"}`}
                   >
                     {!isUser && (
@@ -86,7 +129,7 @@ const Sidebar = ({
                 const ver = message as Version;
                 return (
                   <div
-                    key={ver.id}
+                    key={`ver-${ver.id}`}
                     className="w-4/5 mx-auto my-2 p-3 rounded-xl bg-gray-800 text-gray-100 shadow flex flex-col gap-2"
                   >
                     <div className="text-xs font-medium">
@@ -144,7 +187,7 @@ const Sidebar = ({
           <div ref={messageRef} />
         </div>
         {/* input area */}
-        <form onSubmit={handleRivisions} className="m-3 relative">
+        <form onSubmit={handleRevisions} className="m-3 relative">
           <div className="flex items-center gap-2">
             <textarea
               rows={4}
